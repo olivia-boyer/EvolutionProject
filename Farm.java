@@ -34,6 +34,7 @@ public class Farm{
           {56, 73, 1, 7}, {70, 73, 8, 9}, {56, 68, 8, 8}, {56, 67, 9, 9},
           {55, 55, 1, 5}, {54, 54, 1, 4}, {53, 53, 1, 3}, {52, 52, 1, 1}
           // small pond
+          //large pond
           
         };
 
@@ -57,6 +58,7 @@ public class Farm{
       return null;
     }
 
+    //returns fitness score of the farm
     public double getFitness() {
         return 0.0;
     }

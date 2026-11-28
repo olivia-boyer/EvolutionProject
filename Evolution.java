@@ -40,6 +40,8 @@ public class Evolution {
     private static void roullette(ArrayList<Farm> farms) {
         Random rand = new Random();
         float choice = rand.nextFloat();
+        //build wheel 
+        //select from 'wheel'
 
     }
 
@@ -48,11 +50,16 @@ public class Evolution {
     private static void rank(ArrayList<Farm> farms) {
         Random rand = new Random();
         float choice = rand.nextFloat(); 
+        //sort options
+        //calculate percentages
+        //select
     }
 
     //creates offspring from p1 and p2
     //returns true on success and false on failure
-    private static boolean fusion() {
+    //type - determine which combination to do, run this multiple times with different
+    //inputs to get all the offspring
+    private static boolean fusion(int type) {
         return false;
     }
 
@@ -99,7 +106,14 @@ public class Evolution {
             keepgoin = false; //placeholder, stop loop after time limit exceeded or sufficent solution found.
             evolve(Farms);
         }
-        //return highest fitness farm
+        Farm best = Farms.get(0);
+        for (int i = 0; i < Farms.size(); i++) {
+            if (Farms.get(i).getFitness() > best.getFitness()) {
+                best = Farms.get(i);
+            }
+        }
+        System.out.println("Total fitness: " + best.getFitness());
+        //print farm to file(?) 
        
     }
 
