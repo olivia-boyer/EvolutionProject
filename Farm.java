@@ -14,10 +14,10 @@ public class Farm implements Comparable<Farm> {
   public int[][] layout;
 
   public Farm() {
-    this.layout = new int[HEIGHT][WIDTH];
+    this.layout = new int[WIDTH][HEIGHT];
     this.BASE_MAP = createBaseMap();
-    for (int r = 0; r < HEIGHT; r++) {
-      System.arraycopy(BASE_MAP[r], 0, this.layout[r], 0, WIDTH);
+    for (int r = 0; r < WIDTH; r++) {
+      System.arraycopy(BASE_MAP[r], 0, this.layout[r], 0, HEIGHT);
     }
   }
 
@@ -33,7 +33,7 @@ public class Farm implements Comparable<Farm> {
   }
 
   private static int[][] createBaseMap() {
-    int[][] map = new int[HEIGHT][WIDTH];
+    int[][] map = new int[WIDTH][HEIGHT];
 
     // each row is {x1, x2, y1, y2}
     int[][] blocked = {
@@ -54,18 +54,11 @@ public class Farm implements Comparable<Farm> {
 
     };
 
-    // fill in with zeros
-    for (int i = 0; i < this.WIDTH; i++) {
-      for (int j = 0; j < this.HEIGHT; j++) {
-        this.layout[i][j] = 0;
-      }
-    }
-
     // add in -1's
     for (int b = 0; b <= 13; b++) {
       for (int i = blocked[b][0]; i < blocked[b][1]; i++) {
         for (int j = blocked[b][2]; j < blocked[b][3]; j++) {
-          this.layout[i][j] = -1;
+          map[i][j] = -1;
         }
       }
     }
@@ -74,122 +67,102 @@ public class Farm implements Comparable<Farm> {
     for (int b = 14; b < blocked.length; b++) {
       for (int i = blocked[b][0]; i < blocked[b][1]; i++) {
         for (int j = blocked[b][2]; j < blocked[b][3]; j++) {
-          this.layout[i][j] = -2;
+          map[i][j] = -2;
         }
       }
     }
-
+    return map;
   }
 
-}
-
-public void randomize() {
-  Random rand = new Random();
-  for (int i = 0; i < this.WIDTH; i++) {
-    for (int j = 0; j < this.HEIGHT; j++) {
-      if (this.layout[i][j] >= 0) {
-        this.layout[i][j] = rand.nextInt(0, 22);
+  public void randomize() {
+    Random rand = new Random();
+    for (int i = 0; i < WIDTH; i++) {
+      for (int j = 0; j < HEIGHT; j++) {
+        if (this.layout[i][j] >= 0) {
+          this.layout[i][j] = rand.nextInt(0, 23);
+        }
       }
     }
   }
-}
 
-// returns array of squares covered by scarecrows
-// true => protected
-// false => not protected
-public boolean[][] scarecrows() {
-      boolean[][] scaremap = new boolean[this.WIDTH][this.HEIGHT];
-      //initialize to false
-      for (int i = 0; i < this.WIDTH; i++) {
-        for (int j = 0; j < this.HEIGHT; j++) {
-          scaremap[i][j] = false;
-        }
-      }
+  // returns array of squares covered by scarecrows
+  // true => protected
+  // false => not protected
+  public boolean[][] scarecrows() {
+    boolean[][] scaremap = new boolean[WIDTH][HEIGHT];
 
-      for (int i = 0; i < this.WIDTH; i++) {
-        for (int j = 0; j < this.HEIGHT; j++) {
+      for (int i = 0; i < WIDTH; i++) {
+        for (int j = 0; j < HEIGHT; j++) {
           if (this.layout[i][j] == 22) {
             //fill in corresponding areas with true
-            //fill in 13x13 square 
-            for (int k = clamp(0,this.WIDTH,i-6); k<clamp(0,this.WIDTH,i+6);k++) {
-              for (int l = clamp(0,this.HEIGHT,j-6); l<clamp(0,this.HEIGHT,j-6),l++) {
-                this.layout[k][l] = true;
+            //fill in 13x13 square
+            for (int k = clamp(0, WIDTH - 1, i - 6); k <= clamp(0, WIDTH - 1,i + 6); k++) {
+              for (int l = clamp(0, HEIGHT - 1, j - 6); l <= clamp(0, HEIGHT - 1, j + 6); l++) {
+                scaremap[k][l] = true;
               }
             }
 
-            for (int k = clamp(0,this.WIDTH,i-5); clamp(0,this.WIDTH,i+5); k++) {
+            //for (int k = clamp(0,this.WIDTH,i-5); clamp(0,this.WIDTH,i+5); k++) {
               //TODO
-            }
+            //}
             // and then the outsides
           }
         }
       }
-      
-      return null;
+
+      return scaremap;
     }
 
-// returns array of squares covered by sprinklers
-// true => watered
-// false => not watered
-public boolean[][] sprinklers() {
-      boolean[][] watermap = new boolean[this.WIDTH][this.HEIGHT];
+    // returns array of squares covered by sprinklers
+    // true => watered
+    // false => not watered
+    public boolean[][] sprinklers() {
+      boolean[][] watermap = new boolean[WIDTH][HEIGHT];
 
-      //initialize to false
-      for (int i = 0; i < this.WIDTH; i++) {
-        for (int j = 0; j < this.HEIGHT; j++) {
-          watermap[i][j] = false;
-        }
-      }
-
-      for (int i = 0; i < this.WIDTH; i++) {
-        for (int j = 0; j < this.HEIGHT; j++) {
+      for (int i = 0; i < WIDTH; i++) {
+        for (int j = 0; j < HEIGHT; j++) {
 
           //basic sprinkler
           if (this.layout[i][j] == 19) {
-            this.layout[i][j] = true;
-            this.layout[clamp(0,this.WIDTH,i-1)][j] = true; 
-            this.layout[clamp(0,this.WIDTH,i+1)][j] = true;
-            this.layout[i][clamp(0,this.HEIGHT,j-1)] = true;
-            this.layout[i][clamp(0,this.HEIGHT,j+1)] = true;     
+            watermap[i][j] = true;
+            watermap[clamp(0, WIDTH - 1, i - 1)][j] = true;
+            watermap[clamp(0, WIDTH - 1, i + 1)][j] = true;
+            watermap[i][clamp(0, HEIGHT - 1, j - 1)] = true;
+            watermap[i][clamp(0, HEIGHT - 1, j + 1)] = true;
           }
 
           //quality sprinkler
           if (this.layout[i][j] == 20) {
-            this.layout[i][j] = true;
-            //adj
-            this.layout[clamp(0,this.WIDTH,i-1)][j] = true; 
-            this.layout[clamp(0,this.WIDTH,i+1)][j] = true;
-            this.layout[i][clamp(0,this.HEIGHT,j-1)] = true;
-            this.layout[i][clamp(0,this.HEIGHT,j+1)] = true;
-            //diagonal
-            this.layout[clamp(0,this.WIDTH,i-1)][clamp(0,this.HEIGHT,j-1)] = true; 
-            this.layout[clamp(0,this.WIDTH,i+1)][clamp(0,this.HEIGHT,j+1)] = true;
-            this.layout[clamp(0,this.WIDTH,i+1)][clamp(0,this.HEIGHT,j-1)] = true;
-            this.layout[clamp(0,this.WIDTH,i-1)][clamp(0,this.HEIGHT,j+1)] = true;
+
+            for (int k = clamp(0, WIDTH - 1, i - 1); k <= clamp(0, WIDTH - 1, i + 1); k++) {
+              for (int l = clamp(0, HEIGHT - 1, j - 1); l <= clamp(0, HEIGHT - 1, j + 1); l++) {
+                watermap[k][l] = true;
+              }
+            }
           }
 
           //iridium sprinkler
           if (this.layout[i][j] == 21) {
-            for (int k = clamp(0,this.WIDTH,i-2); k<clamp(0,this.WIDTH,i+2);k++) {
-              for (int l = clamp(0,this.HEIGHT,j-2); l<clamp(0,this.HEIGHT,j-2),l++) {
-                this.layout[k][l] = true;
+            for (int k = clamp(0, WIDTH - 1, i - 2); k <= clamp(0, WIDTH - 1, i + 2); k++) {
+              for (int l = clamp(0, HEIGHT - 1, j - 2); l <= clamp(0, HEIGHT - 1, j + 2); l++) {
+                watermap[k][l] = true;
               }
             }
-            //fill in corresponding areas with true
           }
         }
       }
-      
 
       return watermap;
     }
 
-// returns fitness score of the farm
-public double getFitness() {
-  // TODO
-  return 0.0;
-}
+    // returns fitness score of the farm
+    public double getFitness() {
+      // TODO
+      return 0.0;
+    }
 
-public int compareTo(Farm other) {
-  return (int) (this.getFitness() - other.getFitness());
-}
+    @Override
+    public int compareTo(Farm other) {
+      return Double.compare(this.getFitness(), other.getFitness());
+    }
+  }
