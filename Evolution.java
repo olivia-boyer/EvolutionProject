@@ -1,12 +1,16 @@
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Random;
 import java.util.random.*;
 
 public class Evolution {
-    private static Item[] itemList = new Item[25];
+    public static Item[] itemList = new Item[23];
     private static Farm p1; // first parent
     private static Farm p2; // second parent
+    private static Random rand;
 
     private static void initializeItems() {
         itemList[0] = new Item(0, "empty", null, 0, 0, 0, 0, 0);
@@ -41,63 +45,55 @@ public class Evolution {
     // roullette based selection
     // assigns first choice to p1 and second to p2
     private static void roullette(ArrayList<Farm> farms) {
+      Random rand = new Random();
+      float choice = rand.nextFloat();
 
-        Random rand = new Random();
-        float choice = rand.nextFloat();
+      double totalFit = 0.0;
 
-        double totalFit = 0;
-
-        // assign probabilities
-        for (int i = 0; i < farms.size(); i++) {
-            double fit = farms.get(i).getFitness();
-            //avoid issues with negative fitness
-            if (fit > 0) {
-            totalFit += fit;
-            }
+      // assign probabilities
+      for (int i = 0; i < farms.size(); i++) {
+        double fit = farms.get(i).getFitness();
+        //avoid issues with negative fitness --> 1
+        if (fit < 0) {
+          fit = 1;
         }
+        totalFit += fit;
+      }
 
-        //cumulative to make selection easier
-        double prev = 0;
-        for (int i = 1; i < farms.size(); i++) {
-            double fit = farms.get(i).getFitness() / totalFit; 
-            if (fit > 0) {
-            farms.get(i).probability = fit + prev;
-            } else {
-                farms.get(i).probability = prev;
-            }
-            prev = farms.get(i).probability;
+      //cumulative to make selection easier
+      double prev = 0;
+      for (int i = 0; i < farms.size(); i++) {
+          double rawFit = farms.get(i).getFitness();
+          if (rawFit < 0) {
+            rawFit = 1;
+          }
+          double fit = rawFit / totalFit;
+          farms.get(i).probability = fit + prev;
+          prev = farms.get(i).probability;
+      }
+
+      //find p1
+      int p1Index = 0;
+      for (int i = 0; i < farms.size(); i++) {
+        if (farms.get(i).probability > choice) {
+          p1 = farms.get(i);
+          p1Index = i;
+          break;
         }
+      }
 
-        //find p1
-        for (int i = 1; i < farms.size() - 1; i++) {
-            if (farms.get(i).probability > choice) {
-                p1 = farms.get(i - 1);
-                farms.get(i - 1).probability = 0; // no selfcest
-                farms.add(farms.remove(i-1));
-            }
-        }
-
-        // find p2
+      // find p2
+      int p2Index = p1Index;
+      while (p2Index == p1Index && farms.size() > 1) {
         choice = rand.nextFloat();
-
-        for (int i = 1; i < farms.size() - 1; i++) {
-            if (farms.get(i).probability > choice) {
-                p2 = farms.get(i - 1);
-            }
+        for (int i = 0; i < farms.size(); i++) {
+          if (farms.get(i).probability > choice) {
+            p2 = farms.get(i);
+            p2Index = i;
+            break;
+          }
         }
-        /*
-        I think the sorting is unecessary but keeping this around just in case
-        // sort array list by probability
-        Comparator<Farm> probComp = new Comparator<Farm>(){
-            public int compare(Farm f1, Farm f2) {
-                return f1.probability - f2.probability;
-            }
-        };
-        farms.sort(probComp);
-        */
-
-        // select from 'wheel'
-
+      }
     }
 
     // theoretically done
@@ -109,8 +105,19 @@ public class Evolution {
         // sort options
         farms.sort(null); // theoretically should work once Farm.java is fixed
 
+        int n = farms.size();
+        double sumOfRanks = n * (n + 1) / 2.0;
+
         // calculate percentages
         // doing cumulative percents
+
+        // cumulative probabilities (rank 1 at index 0 up to rank N at index N - 1)
+        double prev = 0;
+        for (int i = 0; i < n; i++) {
+            double rankProb = (i + 1) / sumOfRanks;
+            farms.get(i).probability = prev + rankProb;
+            prev = farms.get(i).probability;
+        }
 
         // to start, going to use a method that is extremely biased to the top choices.
         // mostly because it seems the easiest
@@ -119,30 +126,27 @@ public class Evolution {
         // 1st and last are special cases so not in the loop
 
         // find p1
-        farms.get(0).probability = 50;
-        for (int i = 1; i < farms.size() - 1; i++) {
-            farms.get(i).probability = farms.get(i - 1).probability + (50 / Math.pow(2, i));
-        }
-        farms.get(farms.size() - 1).probability = 1;
-        for (int i = 1; i < farms.size() - 1; i++) {
-            if (farms.get(i).probability > choice) {
-                p1 = farms.get(i - 1);
-                farms.get(i - 1).probability = 0; // no selfcest
-            }
+        int p1Index = 0;
+        for (int i = 0; i < n; i++) {
+          if (farms.get(i).probability > choice) {
+            p1 = farms.get(i);
+            p1Index = i;
+            break;
+          }
         }
 
-        // find p2
-        choice = rand.nextFloat();
-        farms.get(0).probability = 50;
-        for (int i = 1; i < farms.size() - 1; i++) {
-            farms.get(i).probability = farms.get(i - 1).probability + (50 / Math.pow(2, i));
-        }
-        farms.get(farms.size() - 1).probability = 1;
-        for (int i = 1; i < farms.size() - 1; i++) {
+        // find p2 (re-spin if it picks the same index as p1)
+        int p2Index = p1Index;
+        while (p2Index == p1Index && n > 1) {
+          choice = rand.nextFloat();
+          for (int i = 0; i < n; i++) {
             if (farms.get(i).probability > choice) {
-                p2 = farms.get(i - 1);
+                p2 = farms.get(i);
+                p2Index = i;
+                break;
             }
         }
+      }
     }
 
     // theoretically done
@@ -151,87 +155,127 @@ public class Evolution {
     // type - determine which combination to do, run this multiple times with
     // different
     // inputs to get all the offspring
-    private static boolean fusion(int type) {
-
-        Farm baby = new Farm();
-        for (int i = 0; i < baby.WIDTH; i++) {
-            for (int j = 0; j < baby.HEIGHT / 2; j++) {
-                if (type == 0) {
-                    baby.layout[i][j] = p1.layout[i][j];
-                } else {
-                    baby.layout[i][j] = p2.layout[i][j];
-                }
-            }
+    private static boolean fusion(ArrayList<Farm> farms, int type) {
+      Farm baby = new Farm();
+      for (int i = 0; i < baby.WIDTH; i++) {
+        for (int j = 0; j < baby.HEIGHT / 2; j++) {
+          if (type == 0) {
+            baby.layout[i][j] = p1.layout[i][j];
+          } else {
+            baby.layout[i][j] = p2.layout[i][j];
+          }
         }
+      }
 
-        for (int i = 0; i < baby.WIDTH; i++) {
-            for (int j = baby.HEIGHT / 2; j < baby.HEIGHT; j++) {
-                if (type == 0) {
-                    baby.layout[i][j] = p2.layout[i][j];
-                } else {
-                    baby.layout[i][j] = p1.layout[i][j];
-                }
-            }
+      for (int i = 0; i < baby.WIDTH; i++) {
+        for (int j = baby.HEIGHT / 2; j < baby.HEIGHT; j++) {
+          if (type == 0) {
+            baby.layout[i][j] = p2.layout[i][j];
+          } else {
+            baby.layout[i][j] = p1.layout[i][j];
+          }
         }
+      }
 
-        return false;
+      farms.add(baby);
+      return true;
     }
 
     // theoretically done
     // function to create mutations on new offspring
     private static void mutate(Farm farm) {
-        Random rand = new Random();
-        int count = rand.nextInt(0, 40); // number of mutations. maximum is a little over 1% of total area
-        for (int i = 0; i < count; i++) {
-            // get location to change
-            int row = rand.nextInt(0, 52);
-            int col = rand.nextInt(0, 72);
+      Random rand = new Random();
+      int count = rand.nextInt(0, 40); // number of mutations. maximum is a little over 1% of total area
+      for (int i = 0; i < count; i++) {
+        // get location to change
+        int col = rand.nextInt(0, Farm.WIDTH);
+        int row = rand.nextInt(0, Farm.HEIGHT);
 
-            if (farm.layout[row][col] >= 0) { // can't change blocked off sections
-                farm.layout[row][col] = rand.nextInt(0, itemList.length - 1); // change to random item
-            }
+        if (farm.layout[col][row] >= 0) { // can't change blocked off sections
+          farm.layout[col][row] = rand.nextInt(0, 23); // change to random item
         }
+      }
     }
 
     // theoretically done
     // function to do the evolution
     private static void evolve(ArrayList<Farm> farms) {
-        roullette(farms);
-        fusion(0);
-        fusion(1);
-        int children = 4; // number of children produced in fusion
-        for (int i = farms.size() - children; i < farms.size(); i++) {
-            mutate(farms.get(i));
-        }
+      roullette(farms);
+      fusion(farms, 0);
+      fusion(farms, 1);
+      int children = 2; // number of children produced in fusion
+      for (int i = farms.size() - children; i < farms.size(); i++) {
+        mutate(farms.get(i));
+      }
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.IOException {
         initializeItems(); // initialize the item array
 
-        // Create initial population let's do like 10 (?)
-        ArrayList<Farm> Farms = new ArrayList<Farm>(100);
+        // Parameters (can be overridden by command line args)
+        int initialPopSize = 10;
+        if (args.length > 0) {
+            initialPopSize = Integer.parseInt(args[0]);
+        }
 
-        for (int i = 0; i < 10; i++) {
-            //
-            Farms.add(new Farm());
-            Farms.get(i).randomize();
+        int maxGenerations = 20;
+        if (args.length > 1) {
+            maxGenerations = Integer.parseInt(args[1]);
         }
+
+        long maxTimeMillis = 5000L; // 5 second timeout
+        if (args.length > 2) {
+            maxTimeMillis = Long.parseLong(args[2]);
+        }
+
+        String logFile = "fitness_log.csv";
+        if (args.length > 3) {
+            logFile = args[3];
+        }
+
+        // Create initial population let's do like 10 (?)
+        ArrayList<Farm> farms = new ArrayList<Farm>(initialPopSize);
+        for (int i = 0; i < initialPopSize; i++) {
+            farms.add(new Farm());
+            farms.get(i).randomize();
+        }
+
+        java.io.PrintWriter out = new java.io.PrintWriter(new java.io.FileWriter(logFile));
+        out.println("generation,popSize,bestFitness,meanFitness");
+
+        long startTime = System.currentTimeMillis();
+        int gen = 0;
+
         // loop of evolution
-        boolean keepgoin = true; //
-        while (keepgoin) {
-            keepgoin = false; // placeholder, stop loop after time limit exceeded or sufficent solution found.
-            evolve(Farms);
+        while (gen < maxGenerations && (System.currentTimeMillis() - startTime) < maxTimeMillis) {
+            evolve(farms);
+
+            // calculate best and mean fitness for this generation
+            double bestFit = farms.get(0).getFitness();
+            double sumFit = 0.0;
+            for (int i = 0; i < farms.size(); i++) {
+                double f = farms.get(i).getFitness();
+                if (f > bestFit) {
+                    bestFit = f;
+                }
+                sumFit += f;
+            }
+            double meanFit = sumFit / farms.size();
+
+            out.println(gen + "," + farms.size() + "," + bestFit + "," + meanFit);
+            gen++;
         }
-        Farm best = Farms.get(0);
-        for (int i = 0; i < Farms.size(); i++) {
-            if (Farms.get(i).getFitness() > best.getFitness()) {
-                best = Farms.get(i);
+        out.close();
+
+        Farm best = farms.get(0);
+        for (int i = 0; i < farms.size(); i++) {
+            if (farms.get(i).getFitness() > best.getFitness()) {
+                best = farms.get(i);
             }
         }
+
+        System.out.println("Generations completed: " + gen);
+        System.out.println("Final population size: " + farms.size());
         System.out.println("Total fitness: " + best.getFitness());
-        // print best farm to file(?)
-        //TODO
-
     }
-
 }

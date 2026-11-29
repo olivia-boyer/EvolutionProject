@@ -5,17 +5,16 @@ public class Farm implements Comparable<Farm> {
   public static final int WIDTH = 73;
   public static final int HEIGHT = 53;
 
-  public final int EMPTY = 0;
-  public final int UNPLANTABLE = -1;
-  public final int POND = -2;
+  public static final int EMPTY = 0;
+  public static final int UNPLANTABLE = -1;
+  public static final int POND = -2;
 
-  private final int[][] BASE_MAP;
+  private static final int[][] BASE_MAP = createBaseMap();
   public double probability; // used in evolution script
   public int[][] layout;
 
   public Farm() {
     this.layout = new int[WIDTH][HEIGHT];
-    this.BASE_MAP = createBaseMap();
     for (int r = 0; r < WIDTH; r++) {
       System.arraycopy(BASE_MAP[r], 0, this.layout[r], 0, HEIGHT);
     }
@@ -47,7 +46,7 @@ public class Farm implements Comparable<Farm> {
         // idx 0-13 are -1
         // rest are -2
         // small pond
-        { 48, 52, 20, 24 }, { 21 - 24, 52, 52 }, { 25, 25, 49, 52 },
+        { 48, 52, 20, 24 }, { 21, 24, 52, 52 }, { 25, 25, 49, 52 },
         // large pond
         { 41, 41, 34, 40 }, { 42, 42, 33, 41 }, { 43, 43, 32, 43 }, { 44, 46, 31, 44 }, { 47, 47, 32, 44 },
         { 48, 48, 32, 43 }, { 49, 49, 34, 42 }, { 50, 50, 35, 39 }
@@ -58,7 +57,7 @@ public class Farm implements Comparable<Farm> {
     for (int b = 0; b <= 13; b++) {
       for (int i = blocked[b][0]; i < blocked[b][1]; i++) {
         for (int j = blocked[b][2]; j < blocked[b][3]; j++) {
-          map[i][j] = -1;
+          map[i][j] = UNPLANTABLE;
         }
       }
     }
@@ -67,7 +66,7 @@ public class Farm implements Comparable<Farm> {
     for (int b = 14; b < blocked.length; b++) {
       for (int i = blocked[b][0]; i < blocked[b][1]; i++) {
         for (int j = blocked[b][2]; j < blocked[b][3]; j++) {
-          map[i][j] = -2;
+          map[i][j] = POND;
         }
       }
     }
@@ -79,7 +78,7 @@ public class Farm implements Comparable<Farm> {
     for (int i = 0; i < WIDTH; i++) {
       for (int j = 0; j < HEIGHT; j++) {
         if (this.layout[i][j] >= 0) {
-          this.layout[i][j] = rand.nextInt(0, 23);
+          this.layout[i][j] = rand.nextInt(23);
         }
       }
     }
@@ -96,16 +95,28 @@ public class Farm implements Comparable<Farm> {
           if (this.layout[i][j] == 22) {
             //fill in corresponding areas with true
             //fill in 13x13 square
-            for (int k = clamp(0, WIDTH - 1, i - 6); k <= clamp(0, WIDTH - 1,i + 6); k++) {
+            for (int k = clamp(0, WIDTH - 1, i - 6); k <= clamp(0, WIDTH - 1, i + 6); k++) {
               for (int l = clamp(0, HEIGHT - 1, j - 6); l <= clamp(0, HEIGHT - 1, j + 6); l++) {
                 scaremap[k][l] = true;
               }
             }
 
-            //for (int k = clamp(0,this.WIDTH,i-5); clamp(0,this.WIDTH,i+5); k++) {
-              //TODO
-            //}
-            // and then the outsides
+            // top and bottom outsides
+            for (int k = clamp(0, WIDTH - 1, i - 5); k <= clamp(0, WIDTH - 1, i + 5); k++) {
+              scaremap[k][clamp(0, HEIGHT - 1, j - 8)] = true;
+              scaremap[k][clamp(0, HEIGHT - 1, j - 7)] = true;
+              scaremap[k][clamp(0, HEIGHT - 1, j + 7)] = true;
+              scaremap[k][clamp(0, HEIGHT - 1, j + 8)] = true;
+            }
+
+            // left and right outsides
+            for (int l = clamp(0, HEIGHT - 1, j - 5); l <= clamp(0, HEIGHT - 1, j + 5); l++) {
+              scaremap[clamp(0, WIDTH - 1, i - 8)][l] = true;
+              scaremap[clamp(0, WIDTH - 1, i - 7)][l] = true;
+              scaremap[clamp(0, WIDTH - 1, i + 7)][l] = true;
+              scaremap[clamp(0, WIDTH - 1, i + 8)][l] = true;
+            }
+
           }
         }
       }
@@ -157,8 +168,44 @@ public class Farm implements Comparable<Farm> {
 
     // returns fitness score of the farm
     public double getFitness() {
-      // TODO
-      return 0.0;
+      boolean[][] watered = sprinklers();
+      boolean[][] protectedByScarecrow = scarecrows();
+
+      double totalRevenue = 0.0;
+      double totalExpenses = 0.0;
+      int freeSquares = 0;
+
+      for (int i = 0; i < WIDTH; i++) {
+        for (int j = 0; j < HEIGHT; j++) {
+          int id = this.layout[i][j];
+          if (id < 0) continue; // unplantable or pond
+
+          if (id == EMPTY) {
+            freeSquares++;
+            continue;
+          }
+          Item item = Evolution.itemList[id];
+          totalExpenses += item.getExpense();
+
+          if (item.type == Item.Type.CROP) {
+            double cropRev = item.getRevenue();
+
+            // -15% revenue if outside scarecrow radius
+            if (!protectedByScarecrow[i][j]) {
+              cropRev *= 0.85;
+            }
+
+            // hand watering penalty (-3g/day * 28 days = -84g) if not covered by sprinkler
+            if (!watered[i][j]) {
+              totalExpenses += 3.0 * item.season;
+            }
+
+            totalRevenue += cropRev;
+          }
+        }
+      }
+
+      return totalRevenue - totalExpenses + (0.1 * freeSquares);
     }
 
     @Override
