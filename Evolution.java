@@ -1,4 +1,5 @@
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Random;
 import java.util.random.*;
 
@@ -48,13 +49,53 @@ public class Evolution {
 
         // assign probabilities
         for (int i = 0; i < farms.size(); i++) {
-            totalFit += farms.get(i).getFitness();
+            double fit = farms.get(i).getFitness();
+            //avoid issues with negative fitness
+            if (fit > 0) {
+            totalFit += fit;
+            }
         }
-        for (int i = 0; i < farms.size(); i++) {
-            farms.get(i).probability = farms.get(i).getFitness() / totalFit;
+
+        //cumulative to make selection easier
+        double prev = 0;
+        for (int i = 1; i < farms.size(); i++) {
+            double fit = farms.get(i).getFitness() / totalFit; 
+            if (fit > 0) {
+            farms.get(i).probability = fit + prev;
+            } else {
+                farms.get(i).probability = prev;
+            }
+            prev = farms.get(i).probability;
         }
+
+        //find p1
+        for (int i = 1; i < farms.size() - 1; i++) {
+            if (farms.get(i).probability > choice) {
+                p1 = farms.get(i - 1);
+                farms.get(i - 1).probability = 0; // no selfcest
+                farms.add(farms.remove(i-1));
+            }
+        }
+
+        // find p2
+        choice = rand.nextFloat();
+
+        for (int i = 1; i < farms.size() - 1; i++) {
+            if (farms.get(i).probability > choice) {
+                p2 = farms.get(i - 1);
+            }
+        }
+        /*
+        I think the sorting is unecessary but keeping this around just in case
         // sort array list by probability
-        //TODO
+        Comparator<Farm> probComp = new Comparator<Farm>(){
+            public int compare(Farm f1, Farm f2) {
+                return f1.probability - f2.probability;
+            }
+        };
+        farms.sort(probComp);
+        */
+
         // select from 'wheel'
 
     }
