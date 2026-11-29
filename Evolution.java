@@ -44,6 +44,7 @@ public class Evolution {
 
 
         double totalFit = 0;
+
         //assign probabilities
         for (int i = 0; i < farms.size(); i++) {
             totalFit += farms.get(i).getFitness();
@@ -51,7 +52,7 @@ public class Evolution {
         for (int i = 0; i < farms.size(); i++) {
             farms.get(i).probability = farms.get(i).getFitness() / totalFit;
         }
-        //build wheel 
+        //sort array list by probability
         //select from 'wheel'
 
     }
@@ -101,11 +102,34 @@ public class Evolution {
         }
     }
 
+    //theoretically done
     //creates offspring from p1 and p2
     //returns true on success and false on failure
     //type - determine which combination to do, run this multiple times with different
     //inputs to get all the offspring
     private static boolean fusion(int type) {
+
+        Farm baby = new Farm();
+        for (int i = 0; i < baby.WIDTH; i++) {
+            for (int j = 0; j < baby.HEIGHT / 2; j++) {
+                if (type == 0) {
+                baby.layout[i][j] = p1.layout[i][j];
+                } else {
+                    baby.layout[i][j] = p2.layout[i][j];
+                }
+            }
+        }
+
+        for (int i = 0; i < baby.WIDTH; i++) {
+            for (int j = baby.HEIGHT / 2; j < baby.HEIGHT; j++) {
+                if (type == 0) {
+                baby.layout[i][j] = p2.layout[i][j];
+                } else {
+                    baby.layout[i][j] = p1.layout[i][j];
+                }
+            }
+        }
+
         return false;
     }
 
@@ -125,10 +149,12 @@ public class Evolution {
         }
     }
 
+    //theoretically done
     //function to do the evolution
     private static void evolve(ArrayList<Farm> farms) {
         roullette(farms);
-        fusion();
+        fusion(0);
+        fusion(1);
         int children = 4; //number of children produced in fusion
         for (int i = farms.size() - children; i < farms.size(); i++) {
             mutate(farms.get(i));
@@ -159,7 +185,7 @@ public class Evolution {
             }
         }
         System.out.println("Total fitness: " + best.getFitness());
-        //print farm to file(?) 
+        //print best farm to file(?) 
        
     }
 
