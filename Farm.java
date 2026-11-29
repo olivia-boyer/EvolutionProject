@@ -9,12 +9,13 @@ public class Farm implements Comparable<Farm>{
       public final int UNPLANTABLE = -1;
       public final int POND = -2;
 
-      private final int[][] BASE_MAP = createBaseMap();
+      private final int[][] BASE_MAP;
       public double probability; //used in evolution script
       public int[][] layout;
 
       public Farm() {
         this.layout = new int[HEIGHT][WIDTH];
+        this.BASE_MAP = createBaseMap();
         for (int r = 0; r < HEIGHT; r++) {
           System.arraycopy(BASE_MAP[r], 0, this.layout[r], 0, WIDTH);
         }
@@ -52,7 +53,7 @@ public class Farm implements Comparable<Farm>{
           {48,48,32,43}, {49,49,34,42}, {50,50,35,39}
           
         };
-        //TODO
+
         //fill in with zeros
         for (int i = 0; i < this.WIDTH; i++) {
           for (int j = 0; j < this.HEIGHT; j++) {
@@ -60,11 +61,23 @@ public class Farm implements Comparable<Farm>{
           }
         }
 
-        for (int i = 0; i <= 13; i++) {
-          
+        //add in -1's
+        for (int b = 0; b <= 13; b++) {
+          for (int i = blocked[b][0]; i < blocked[b][1];i++) {
+            for (int j = blocked[b][2]; j < blocked[b][3]; j++) {
+                this.layout[i][j] = -1;
+            }
+          }
         }
+
         //add in the -2's
-        //add in the -1's
+        for (int b = 14; b < blocked.length; b++) {
+          for (int i = blocked[b][0]; i < blocked[b][1];i++) {
+            for (int j = blocked[b][2]; j < blocked[b][3]; j++) {
+                this.layout[i][j] = -2;
+            }
+          }
+        }
 
       }
 
