@@ -20,7 +20,7 @@ public class Farm implements Comparable<Farm>{
         }
       }
 
-      //util for avoiding array issues
+      //util for avoiding array out of bounds issues
       private static int clamp(int min, int max, int input) {
         if (input < min) {
           return min;
@@ -43,6 +43,8 @@ public class Farm implements Comparable<Farm>{
           // house
           {56, 73, 1, 7}, {70, 73, 8, 9}, {56, 68, 8, 8}, {56, 67, 9, 9},
           {55, 55, 1, 5}, {54, 54, 1, 4}, {53, 53, 1, 3}, {52, 52, 1, 1},
+          //idx 0-13 are -1
+          //rest are -2
           // small pond
           {48,52,20,24}, {21-24,52,52}, {25,25,49,52},
           //large pond
@@ -50,7 +52,17 @@ public class Farm implements Comparable<Farm>{
           {48,48,32,43}, {49,49,34,42}, {50,50,35,39}
           
         };
+        //TODO
         //fill in with zeros
+        for (int i = 0; i < this.WIDTH; i++) {
+          for (int j = 0; j < this.HEIGHT; j++) {
+            this.layout[i][j] = 0;
+          }
+        }
+
+        for (int i = 0; i <= 13; i++) {
+          
+        }
         //add in the -2's
         //add in the -1's
 
@@ -85,11 +97,21 @@ public class Farm implements Comparable<Farm>{
         for (int j = 0; j < this.HEIGHT; j++) {
           if (this.layout[i][j] == 22) {
             //fill in corresponding areas with true
+            //fill in 13x13 square 
+            for (int k = clamp(0,this.WIDTH,i-6); k<clamp(0,this.WIDTH,i+6);k++) {
+              for (int l = clamp(0,this.HEIGHT,j-6); l<clamp(0,this.HEIGHT,j-6),l++) {
+                this.layout[k][l] = true;
+              }
+            }
+
+            for (int k = clamp(0,this.WIDTH,i-5); clamp(0,this.WIDTH,i+5); k++) {
+              //TODO
+            }
+            // and then the outsides
           }
         }
       }
       
-
       return null;
     }
 
@@ -131,11 +153,15 @@ public class Farm implements Comparable<Farm>{
             this.layout[clamp(0,this.WIDTH,i+1)][clamp(0,this.HEIGHT,j+1)] = true;
             this.layout[clamp(0,this.WIDTH,i+1)][clamp(0,this.HEIGHT,j-1)] = true;
             this.layout[clamp(0,this.WIDTH,i-1)][clamp(0,this.HEIGHT,j+1)] = true;
-            //fill in corresponding areas with true
           }
 
           //iridium sprinkler
           if (this.layout[i][j] == 21) {
+            for (int k = clamp(0,this.WIDTH,i-2); k<clamp(0,this.WIDTH,i+2);k++) {
+              for (int l = clamp(0,this.HEIGHT,j-2); l<clamp(0,this.HEIGHT,j-2),l++) {
+                this.layout[k][l] = true;
+              }
+            }
             //fill in corresponding areas with true
           }
         }
@@ -149,6 +175,7 @@ public class Farm implements Comparable<Farm>{
 
     //returns fitness score of the farm
     public double getFitness() {
+        //TODO
         return 0.0;
     }
 

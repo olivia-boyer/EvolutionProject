@@ -4,116 +4,119 @@ import java.util.random.*;
 
 public class Evolution {
     private static Item[] itemList = new Item[25];
-    private static Farm p1; //first parent
-    private static Farm p2; //second parent
+    private static Farm p1; // first parent
+    private static Farm p2; // second parent
 
     private static void initializeItems() {
-        itemList[0] = new Item(0,"empty",null,0,0,0,0, 0);
-        itemList[1] = new Item(1, "blueberry", Item.Type.CROP, 80, 50*3, 13, 4, 0);
+        itemList[0] = new Item(0, "empty", null, 0, 0, 0, 0, 0);
+        itemList[1] = new Item(1, "blueberry", Item.Type.CROP, 80, 50 * 3, 13, 4, 0);
         itemList[2] = new Item(2, "corn", Item.Type.CROP, 150, 50, 14, 4, 0);
         itemList[3] = new Item(3, "hops", Item.Type.CROP, 60, 25, 11, 1, 0);
         itemList[4] = new Item(4, "hot pepper", Item.Type.CROP, 40, 40, 5, 3, 0);
-        itemList[5] = new Item(5, "melon", Item.Type.CROP, 80*4, 250, 12, 0, 0);
-        itemList[6] = new Item(6, "poppy", Item.Type.CROP, 100*7, 140, 7, 0, 0);
-        itemList[7] = new Item(7, "radish", Item.Type.CROP, 40*4, 90, 6, 0, 0);
-        itemList[8] = new Item(8, "red cabage", Item.Type.CROP, 100*3, 260, 9, 0, 0);
-        itemList[9] = new Item(9, "starfruit", Item.Type.CROP, 400*2, 750, 13, 0, 0);
-        itemList[10] = new Item(10, "summer spangle", Item.Type.CROP, 50*4, 90, 8, 0, 0);
-        itemList[11] = new Item(11, "summer squash", Item.Type.CROP, 20, 45, 6, 3, 0); //cost = sell price of seeds
-        itemList[12] = new Item(12, "sunflower", Item.Type.CROP, 200, 80, 8, 8, 0); //assuming seeds granted at harvest will be enough to replant
+        itemList[5] = new Item(5, "melon", Item.Type.CROP, 80 * 4, 250, 12, 0, 0);
+        itemList[6] = new Item(6, "poppy", Item.Type.CROP, 100 * 7, 140, 7, 0, 0);
+        itemList[7] = new Item(7, "radish", Item.Type.CROP, 40 * 4, 90, 6, 0, 0);
+        itemList[8] = new Item(8, "red cabage", Item.Type.CROP, 100 * 3, 260, 9, 0, 0);
+        itemList[9] = new Item(9, "starfruit", Item.Type.CROP, 400 * 2, 750, 13, 0, 0);
+        itemList[10] = new Item(10, "summer spangle", Item.Type.CROP, 50 * 4, 90, 8, 0, 0);
+        itemList[11] = new Item(11, "summer squash", Item.Type.CROP, 20, 45, 6, 3, 0); // cost = sell price of seeds
+        itemList[12] = new Item(12, "sunflower", Item.Type.CROP, 200, 80, 8, 8, 0); // assuming seeds granted at harvest
+                                                                                    // will be enough to replant
         itemList[13] = new Item(13, "tomato", Item.Type.CROP, 50, 60, 11, 4, 0);
-        itemList[14] = new Item(14, "wheat", Item.Type.CROP, 10*7, 25, 4, 0, 0);
-        itemList[15] = new Item(15, "pineapple", Item.Type.CROP, 240, 300, 14, 7, 0); //sell price using opportunity cost of not planting seeds
-        itemList[16] = new Item(16, "taro root", Item.Type.CROP, 20*2, 100, 10, 0, 0); //TODO: account for pond issue
+        itemList[14] = new Item(14, "wheat", Item.Type.CROP, 10 * 7, 25, 4, 0, 0);
+        itemList[15] = new Item(15, "pineapple", Item.Type.CROP, 240, 300, 14, 7, 0); // sell price using opportunity
+                                                                                      // cost of not planting seeds
+        itemList[16] = new Item(16, "taro root", Item.Type.CROP, 20 * 2, 100, 10, 0, 0); // TODO: account for pond issue
         itemList[17] = new Item(17, "tea leaves", Item.Type.CROP, 50, 50, 20, 1, 0);
-        itemList[18] = new Item(18, "mixed seeds",Item.Type.CROP, 30 * (0+0+4+7)/4, (50+40+90+ 25) / 4, (14+6+4+5)/4, (4+3+0+0)/4, 0);//averaging values of possible crops
+        itemList[18] = new Item(18, "mixed seeds", Item.Type.CROP, 30 * (0 + 0 + 4 + 7) / 4, (50 + 40 + 90 + 25) / 4,
+                (14 + 6 + 4 + 5) / 4, (4 + 3 + 0 + 0) / 4, 0);// averaging values of possible crops
         itemList[19] = new Item(19, "Sprinkler", Item.Type.SPRINKLER, 180, 0, 0, 0, 4);
         itemList[20] = new Item(20, "Quality Sprinkler", Item.Type.SPRINKLER, 420, 0, 0, 0, 8);
         itemList[21] = new Item(21, "Iridium Sprinkler", Item.Type.SPRINKLER, 1750, 0, 0, 0, 24);
         itemList[22] = new Item(22, "Scarecrow", Item.Type.SCARECROW, 135, 0, 0, 0, 0);
 
     }
-    
-    
-    //roullette based selection
-    //assigns first choice to p1 and second to p2
+
+    // roullette based selection
+    // assigns first choice to p1 and second to p2
     private static void roullette(ArrayList<Farm> farms) {
 
         Random rand = new Random();
         float choice = rand.nextFloat();
 
-
         double totalFit = 0;
 
-        //assign probabilities
+        // assign probabilities
         for (int i = 0; i < farms.size(); i++) {
             totalFit += farms.get(i).getFitness();
         }
         for (int i = 0; i < farms.size(); i++) {
             farms.get(i).probability = farms.get(i).getFitness() / totalFit;
         }
-        //sort array list by probability
-        //select from 'wheel'
+        // sort array list by probability
+        //TODO
+        // select from 'wheel'
 
     }
 
-    //theoretically done
-    //rank based selection
-    //assigns first choice to p1 and second to p2
+    // theoretically done
+    // rank based selection
+    // assigns first choice to p1 and second to p2
     private static void rank(ArrayList<Farm> farms) {
         Random rand = new Random();
-        float choice = rand.nextFloat(); 
-        //sort options
-        farms.sort(null); //theoretically should work once Farm.java is fixed
+        float choice = rand.nextFloat();
+        // sort options
+        farms.sort(null); // theoretically should work once Farm.java is fixed
 
-        //calculate percentages
-        //doing cumulative percents
+        // calculate percentages
+        // doing cumulative percents
 
-        //to start, going to use a method that is extremely biased to the top choices. 
-        //mostly because it seems the easiest
-        //can try other methods in testing
-        //in this one, each option is half as likely as the previous
-        //1st and last are special cases so not in the loop
+        // to start, going to use a method that is extremely biased to the top choices.
+        // mostly because it seems the easiest
+        // can try other methods in testing
+        // in this one, each option is half as likely as the previous
+        // 1st and last are special cases so not in the loop
 
-        //find p1
+        // find p1
         farms.get(0).probability = 50;
         for (int i = 1; i < farms.size() - 1; i++) {
-            farms.get(i).probability = farms.get(i-1).probability + (50 / Math.pow(2, i));
+            farms.get(i).probability = farms.get(i - 1).probability + (50 / Math.pow(2, i));
         }
-        farms.get(farms.size()-1).probability = 1;
-        for (int i = 1; i < farms.size()-1; i++) {
+        farms.get(farms.size() - 1).probability = 1;
+        for (int i = 1; i < farms.size() - 1; i++) {
             if (farms.get(i).probability > choice) {
-                p1 = farms.get(i-1);
-                farms.get(i-1).probability = 0; //no selfcest
+                p1 = farms.get(i - 1);
+                farms.get(i - 1).probability = 0; // no selfcest
             }
         }
 
-        //find p2
+        // find p2
         choice = rand.nextFloat();
         farms.get(0).probability = 50;
         for (int i = 1; i < farms.size() - 1; i++) {
-            farms.get(i).probability = farms.get(i-1).probability + (50 / Math.pow(2, i));
+            farms.get(i).probability = farms.get(i - 1).probability + (50 / Math.pow(2, i));
         }
-        farms.get(farms.size()-1).probability = 1;
-        for (int i = 1; i < farms.size()-1; i++) {
+        farms.get(farms.size() - 1).probability = 1;
+        for (int i = 1; i < farms.size() - 1; i++) {
             if (farms.get(i).probability > choice) {
-                p2 = farms.get(i-1);
+                p2 = farms.get(i - 1);
             }
         }
     }
 
-    //theoretically done
-    //creates offspring from p1 and p2
-    //returns true on success and false on failure
-    //type - determine which combination to do, run this multiple times with different
-    //inputs to get all the offspring
+    // theoretically done
+    // creates offspring from p1 and p2
+    // returns true on success and false on failure
+    // type - determine which combination to do, run this multiple times with
+    // different
+    // inputs to get all the offspring
     private static boolean fusion(int type) {
 
         Farm baby = new Farm();
         for (int i = 0; i < baby.WIDTH; i++) {
             for (int j = 0; j < baby.HEIGHT / 2; j++) {
                 if (type == 0) {
-                baby.layout[i][j] = p1.layout[i][j];
+                    baby.layout[i][j] = p1.layout[i][j];
                 } else {
                     baby.layout[i][j] = p2.layout[i][j];
                 }
@@ -123,7 +126,7 @@ public class Evolution {
         for (int i = 0; i < baby.WIDTH; i++) {
             for (int j = baby.HEIGHT / 2; j < baby.HEIGHT; j++) {
                 if (type == 0) {
-                baby.layout[i][j] = p2.layout[i][j];
+                    baby.layout[i][j] = p2.layout[i][j];
                 } else {
                     baby.layout[i][j] = p1.layout[i][j];
                 }
@@ -133,38 +136,38 @@ public class Evolution {
         return false;
     }
 
-    //theoretically done
-    //function to create mutations on new offspring
+    // theoretically done
+    // function to create mutations on new offspring
     private static void mutate(Farm farm) {
         Random rand = new Random();
-        int count = rand.nextInt(0, 40); //number of mutations. maximum is a little over 1% of total area
+        int count = rand.nextInt(0, 40); // number of mutations. maximum is a little over 1% of total area
         for (int i = 0; i < count; i++) {
-            //get location to change
-            int row = rand.nextInt(0,52);
-            int col = rand.nextInt(0,72);
+            // get location to change
+            int row = rand.nextInt(0, 52);
+            int col = rand.nextInt(0, 72);
 
-            if (farm.layout[row][col] >= 0) { //can't change blocked off sections
-                farm.layout[row][col] = rand.nextInt(0,itemList.length-1); //change to random item
+            if (farm.layout[row][col] >= 0) { // can't change blocked off sections
+                farm.layout[row][col] = rand.nextInt(0, itemList.length - 1); // change to random item
             }
         }
     }
 
-    //theoretically done
-    //function to do the evolution
+    // theoretically done
+    // function to do the evolution
     private static void evolve(ArrayList<Farm> farms) {
         roullette(farms);
         fusion(0);
         fusion(1);
-        int children = 4; //number of children produced in fusion
+        int children = 4; // number of children produced in fusion
         for (int i = farms.size() - children; i < farms.size(); i++) {
             mutate(farms.get(i));
         }
     }
-    
-    public static void main(String[] args) {
-        initializeItems(); //initialize the item array
 
-        //Create initial population let's do like 10 (?)
+    public static void main(String[] args) {
+        initializeItems(); // initialize the item array
+
+        // Create initial population let's do like 10 (?)
         ArrayList<Farm> Farms = new ArrayList<Farm>(100);
 
         for (int i = 0; i < 10; i++) {
@@ -172,10 +175,10 @@ public class Evolution {
             Farms.add(new Farm());
             Farms.get(i).randomize();
         }
-        //loop of evolution
+        // loop of evolution
         boolean keepgoin = true; //
-        while(keepgoin) {
-            keepgoin = false; //placeholder, stop loop after time limit exceeded or sufficent solution found.
+        while (keepgoin) {
+            keepgoin = false; // placeholder, stop loop after time limit exceeded or sufficent solution found.
             evolve(Farms);
         }
         Farm best = Farms.get(0);
@@ -185,19 +188,9 @@ public class Evolution {
             }
         }
         System.out.println("Total fitness: " + best.getFitness());
-        //print best farm to file(?) 
-       
+        // print best farm to file(?)
+        //TODO
+
     }
 
-
-
-
-
-
-
-        
-
-        
-        
-    }
-
+}
