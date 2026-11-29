@@ -20,6 +20,17 @@ public class Farm implements Comparable<Farm>{
         }
       }
 
+      //util for avoiding array issues
+      private static int clamp(int min, int max, int input) {
+        if (input < min) {
+          return min;
+        }
+        if (input > max) {
+          return max;
+        }
+        return input;
+      }
+
       private static int[][] createBaseMap() {
         int[][] map = new int[HEIGHT][WIDTH];
 
@@ -52,16 +63,33 @@ public class Farm implements Comparable<Farm>{
       for (int i = 0; i < this.WIDTH; i++) {
         for (int j = 0; j < this.HEIGHT; j++) {
           if (this.layout[i][j] >= 0) {
-            this.layout[i][j] = rand.nextInt(0,24);
+            this.layout[i][j] = rand.nextInt(0,22);
           }
         }
       }
     }
 
-        //returns array of squares covered by scarecrows
+    //returns array of squares covered by scarecrows
     //true => protected
     //false => not protected
     public boolean[][] scarecrows() {
+      boolean[][] scaremap = new boolean[this.WIDTH][this.HEIGHT];
+      //initialize to false
+      for (int i = 0; i < this.WIDTH; i++) {
+        for (int j = 0; j < this.HEIGHT; j++) {
+          scaremap[i][j] = false;
+        }
+      }
+
+      for (int i = 0; i < this.WIDTH; i++) {
+        for (int j = 0; j < this.HEIGHT; j++) {
+          if (this.layout[i][j] == 22) {
+            //fill in corresponding areas with true
+          }
+        }
+      }
+      
+
       return null;
     }
 
@@ -69,8 +97,55 @@ public class Farm implements Comparable<Farm>{
     //true => watered
     //false => not watered
     public boolean[][] sprinklers() {
-      return null;
+      boolean[][] watermap = new boolean[this.WIDTH][this.HEIGHT];
+
+      //initialize to false
+      for (int i = 0; i < this.WIDTH; i++) {
+        for (int j = 0; j < this.HEIGHT; j++) {
+          watermap[i][j] = false;
+        }
+      }
+
+      for (int i = 0; i < this.WIDTH; i++) {
+        for (int j = 0; j < this.HEIGHT; j++) {
+
+          //basic sprinkler
+          if (this.layout[i][j] == 19) {
+            this.layout[i][j] = true;
+            this.layout[clamp(0,this.WIDTH,i-1)][j] = true; 
+            this.layout[clamp(0,this.WIDTH,i+1)][j] = true;
+            this.layout[i][clamp(0,this.HEIGHT,j-1)] = true;
+            this.layout[i][clamp(0,this.HEIGHT,j+1)] = true;     
+          }
+
+          //quality sprinkler
+          if (this.layout[i][j] == 20) {
+            this.layout[i][j] = true;
+            //adj
+            this.layout[clamp(0,this.WIDTH,i-1)][j] = true; 
+            this.layout[clamp(0,this.WIDTH,i+1)][j] = true;
+            this.layout[i][clamp(0,this.HEIGHT,j-1)] = true;
+            this.layout[i][clamp(0,this.HEIGHT,j+1)] = true;
+            //diagonal
+            this.layout[clamp(0,this.WIDTH,i-1)][clamp(0,this.HEIGHT,j-1)] = true; 
+            this.layout[clamp(0,this.WIDTH,i+1)][clamp(0,this.HEIGHT,j+1)] = true;
+            this.layout[clamp(0,this.WIDTH,i+1)][clamp(0,this.HEIGHT,j-1)] = true;
+            this.layout[clamp(0,this.WIDTH,i-1)][clamp(0,this.HEIGHT,j+1)] = true;
+            //fill in corresponding areas with true
+          }
+
+          //iridium sprinkler
+          if (this.layout[i][j] == 21) {
+            //fill in corresponding areas with true
+          }
+        }
+      }
+      
+
+      return watermap;
     }
+
+
 
     //returns fitness score of the farm
     public double getFitness() {
