@@ -4,8 +4,8 @@ import java.util.random.*;
 
 public class Evolution {
     private static Item[] itemList = new Item[25];
-    private Farm p1; //first parent
-    private Farm p2; //second parent
+    private static Farm p1; //first parent
+    private static Farm p2; //second parent
 
     private static void initializeItems() {
         itemList[0] = new Item(0,"empty",null,0,0,0,0, 0);
@@ -38,21 +38,67 @@ public class Evolution {
     //roullette based selection
     //assigns first choice to p1 and second to p2
     private static void roullette(ArrayList<Farm> farms) {
+
         Random rand = new Random();
         float choice = rand.nextFloat();
+
+
+        double totalFit = 0;
+        //assign probabilities
+        for (int i = 0; i < farms.size(); i++) {
+            totalFit += farms.get(i).getFitness();
+        }
+        for (int i = 0; i < farms.size(); i++) {
+            farms.get(i).probability = farms.get(i).getFitness() / totalFit;
+        }
         //build wheel 
         //select from 'wheel'
 
     }
 
+    //theoretically done
     //rank based selection
     //assigns first choice to p1 and second to p2
     private static void rank(ArrayList<Farm> farms) {
         Random rand = new Random();
         float choice = rand.nextFloat(); 
         //sort options
+        farms.sort(null); //theoretically should work once Farm.java is fixed
+
         //calculate percentages
-        //select
+        //doing cumulative percents
+
+        //to start, going to use a method that is extremely biased to the top choices. 
+        //mostly because it seems the easiest
+        //can try other methods in testing
+        //in this one, each option is half as likely as the previous
+        //1st and last are special cases so not in the loop
+
+        //find p1
+        farms.get(0).probability = 50;
+        for (int i = 1; i < farms.size() - 1; i++) {
+            farms.get(i).probability = farms.get(i-1).probability + (50 / Math.pow(2, i));
+        }
+        farms.get(farms.size()-1).probability = 1;
+        for (int i = 1; i < farms.size()-1; i++) {
+            if (farms.get(i).probability > choice) {
+                p1 = farms.get(i-1);
+                farms.get(i-1).probability = 0; //no selfcest
+            }
+        }
+
+        //find p2
+        choice = rand.nextFloat();
+        farms.get(0).probability = 50;
+        for (int i = 1; i < farms.size() - 1; i++) {
+            farms.get(i).probability = farms.get(i-1).probability + (50 / Math.pow(2, i));
+        }
+        farms.get(farms.size()-1).probability = 1;
+        for (int i = 1; i < farms.size()-1; i++) {
+            if (farms.get(i).probability > choice) {
+                p2 = farms.get(i-1);
+            }
+        }
     }
 
     //creates offspring from p1 and p2

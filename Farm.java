@@ -1,23 +1,22 @@
 import java.util.Random;
 
-public class Farm{
-
-    public class Farm implements Comparable<Farm> {
-      public final int WIDTH = 73;
-      public final int HEIGHT = 53;
+//idk what the fuck is going on with this or why it won't compile
+public class Farm implements Comparable<Farm>{
+      public static final int WIDTH = 73;
+      public static final int HEIGHT = 53;
 
       public final int EMPTY = 0;
       public final int UNPLANTABLE = -1;
       public final int POND = -2;
 
       private final int[][] BASE_MAP = createBaseMap();
-
+      public double probability; //used in evolution script
       public int[][] layout;
 
       public Farm() {
-        this.grid = new int[HEIGHT][WIDTH];
+        this.layout = new int[HEIGHT][WIDTH];
         for (int r = 0; r < HEIGHT; r++) {
-          System.arraycopy(BASE_MAP[r], 0, this.grid[r], 0, WIDTH);
+          System.arraycopy(BASE_MAP[r], 0, this.layout[r], 0, WIDTH);
         }
       }
 
@@ -62,4 +61,9 @@ public class Farm{
     public double getFitness() {
         return 0.0;
     }
-}
+
+
+    public int compareTo(Farm other) {
+      return (int) (this.getFitness() - other.getFitness());
+    }
+
