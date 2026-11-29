@@ -39,12 +39,24 @@ public class Farm implements Comparable<Farm>{
           {48,48,32,43}, {49,49,34,42}, {50,50,35,39}
           
         };
+        //fill in with zeros
+        //add in the -2's
+        //add in the -1's
 
       }
 
     }
 
-    public void randomize() {}
+    public void randomize() {
+      Random rand = new Random();
+      for (int i = 0; i < this.WIDTH; i++) {
+        for (int j = 0; j < this.HEIGHT; j++) {
+          if (this.layout[i][j] >= 0) {
+            this.layout[i][j] = rand.nextInt(0,24);
+          }
+        }
+      }
+    }
 
         //returns array of squares covered by scarecrows
     //true => protected
