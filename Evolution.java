@@ -199,8 +199,12 @@ public class Evolution {
 
     // theoretically done
     // function to do the evolution
-    private static void evolve(ArrayList<Farm> farms) {
-      roullette(farms);
+    private static void evolve(ArrayList<Farm> farms, String selectionMode) {
+      if (selectionMode.equalsIgnoreCase("rank")) {
+        rank(farms);
+      } else {
+        roullette(farms);
+      }
       fusion(farms, 0);
       fusion(farms, 1);
       int children = 2; // number of children produced in fusion
@@ -210,72 +214,96 @@ public class Evolution {
     }
 
     public static void main(String[] args) throws java.io.IOException {
-        initializeItems(); // initialize the item array
+      if (args.length > 0 && (args[0].equalsIgnoreCase("--help") || args[0].equalsIgnoreCase("-h"))) {
+        System.out.println("Usage: java Evolution [initialPopSize] [maxGenerations] [maxTimeMillis] [logFile] [selectionMode]");
+        System.out.println();
+        System.out.println("Arguments (all optional, applied in order):");
+        System.out.println("  initialPopSize  Starting number of farms (default: 10)");
+        System.out.println("  maxGenerations  Maximum generations before stopping (default: 1000000)");
+        System.out.println("  maxTimeMillis   Timeout in milliseconds (default: 60000 = 1 min)");
+        System.out.println("  logFile         Output CSV filename (default: fitness_log.csv)");
+        System.out.println("  selectionMode   Parent selection method: 'roulette' or 'rank' (default: roulette)");
+        System.out.println();
+        System.out.println("Examples:");
+        System.out.println("  java Evolution");
+        System.out.println("  java Evolution 10 1000000 60000 baseline_1.csv roulette");
+        System.out.println("  java Evolution 50 1000000 60000 rank_1.csv rank");
+        return;
+      }
 
-        // Parameters (can be overridden by command line args)
-        int initialPopSize = 10;
-        if (args.length > 0) {
-            initialPopSize = Integer.parseInt(args[0]);
-        }
+      initializeItems(); // initialize the item array
 
-        int maxGenerations = 20;
-        if (args.length > 1) {
-            maxGenerations = Integer.parseInt(args[1]);
-        }
+      // Parameters (can be overridden by command line args)
+      int initialPopSize = 10;
+      if (args.length > 0) {
+        initialPopSize = Integer.parseInt(args[0]);
+      }
 
-        long maxTimeMillis = 5000L; // 5 second timeout
-        if (args.length > 2) {
-            maxTimeMillis = Long.parseLong(args[2]);
-        }
+      int maxGenerations = 1000000;
+      if (args.length > 1) {
+        maxGenerations = Integer.parseInt(args[1]);
+      }
 
-        String logFile = "fitness_log.csv";
-        if (args.length > 3) {
-            logFile = args[3];
-        }
+      long maxTimeMillis = 60000L; // 1 minute timeout
+      if (args.length > 2) {
+        maxTimeMillis = Long.parseLong(args[2]);
+      }
 
-        // Create initial population let's do like 10 (?)
-        ArrayList<Farm> farms = new ArrayList<Farm>(initialPopSize);
-        for (int i = 0; i < initialPopSize; i++) {
-            farms.add(new Farm());
-            farms.get(i).randomize();
-        }
+      String logFile = "fitness_log.csv";
+      if (args.length > 3) {
+        logFile = args[3];
+      }
 
-        java.io.PrintWriter out = new java.io.PrintWriter(new java.io.FileWriter(logFile));
-        out.println("generation,popSize,bestFitness,meanFitness");
+      String selectionMode = "roulette";
+      if (args.length > 4) {
+        selectionMode = args[4];
+      }
 
-        long startTime = System.currentTimeMillis();
-        int gen = 0;
+      // Create initial population let's do like 10 (?)
+      ArrayList<Farm> farms = new ArrayList<Farm>(initialPopSize);
+      for (int i = 0; i < initialPopSize; i++) {
+        farms.add(new Farm());
+        farms.get(i).randomize();
+      }
 
-        // loop of evolution
-        while (gen < maxGenerations && (System.currentTimeMillis() - startTime) < maxTimeMillis) {
-            evolve(farms);
+      java.io.PrintWriter out = new java.io.PrintWriter(new java.io.FileWriter(logFile));
+      out.println("generation,popSize,bestFitness,meanFitness");
 
-            // calculate best and mean fitness for this generation
-            double bestFit = farms.get(0).getFitness();
-            double sumFit = 0.0;
-            for (int i = 0; i < farms.size(); i++) {
-                double f = farms.get(i).getFitness();
-                if (f > bestFit) {
-                    bestFit = f;
-                }
-                sumFit += f;
-            }
-            double meanFit = sumFit / farms.size();
+      long startTime = System.currentTimeMillis();
+      int gen = 0;
 
-            out.println(gen + "," + farms.size() + "," + bestFit + "," + meanFit);
-            gen++;
-        }
-        out.close();
+      // loop of evolution
+      while (gen < maxGenerations && (System.currentTimeMillis() - startTime) < maxTimeMillis) {
+        evolve(farms, selectionMode);
 
-        Farm best = farms.get(0);
+        // calculate best and mean fitness for this generation
+        double bestFit = farms.get(0).getFitness();
+        double sumFit = 0.0;
         for (int i = 0; i < farms.size(); i++) {
-            if (farms.get(i).getFitness() > best.getFitness()) {
-                best = farms.get(i);
-            }
+          double f = farms.get(i).getFitness();
+          if (f > bestFit) {
+            bestFit = f;
+          }
+          sumFit += f;
         }
+        double meanFit = sumFit / farms.size();
 
-        System.out.println("Generations completed: " + gen);
-        System.out.println("Final population size: " + farms.size());
-        System.out.println("Total fitness: " + best.getFitness());
-    }
+        out.println(gen + "," + farms.size() + "," + bestFit + "," + meanFit);
+        gen++;
+      }
+      out.close();
+
+      Farm best = farms.get(0);
+      for (int i = 0; i < farms.size(); i++) {
+        if (farms.get(i).getFitness() > best.getFitness()) {
+          best = farms.get(i);
+        }
+      }
+
+      System.out.println("Selection mode: " + selectionMode);
+      System.out.println("Generations completed: " + gen);
+      System.out.println("Initial population size: " + initialPopSize);
+      System.out.println("Final population size: " + farms.size());
+      System.out.println("Best fitness: " + best.getFitness());
+  }
 }
